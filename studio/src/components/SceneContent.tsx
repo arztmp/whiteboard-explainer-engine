@@ -1,4 +1,4 @@
-import katex from 'katex';
+import {formulaMarkup} from '../lib/formula';
 import 'katex/dist/katex.min.css';
 import theme from '../theme.json';
 import {PenPaintView} from './elements/PenPaintView';
@@ -6,6 +6,7 @@ import {IllustrationView} from './elements/IllustrationView';
 import {MorphView, SpecialImageView} from './elements/ImageEffects';
 import React, {useMemo} from 'react';
 import {Img} from 'remotion';
+import type {Cam} from '../lib/camera';
 import {sampleSceneAnimation, type ElementState} from '../lib/anim';
 import {resolveAsset} from '../lib/assets';
 import {resolveElement, type Ctx, type Resolved} from '../lib/resolve';
@@ -25,15 +26,6 @@ import {
 export const useResolvedScene = (scene: Scene, ctx: Ctx, fontsOk: boolean): Resolved[] =>
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 	useMemo(() => scene.elements.map((el) => resolveElement(el, scene, ctx)), [scene, ctx, fontsOk]);
-
-const formulaCache = new Map<string, string>();
-const formulaMarkup = (latex: string) => {
-	const existing = formulaCache.get(latex);
-	if (existing !== undefined) return existing;
-	const html = katex.renderToString(latex, {throwOnError: true, trust: false, output: 'htmlAndMathml', maxExpand: 1000});
-	formulaCache.set(latex, html);
-	return html;
-};
 
 const ElementBody: React.FC<{r: Resolved; s: ElementState; ctx: Ctx; t: number}> = ({r, s, ctx, t}) => {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -85,15 +77,16 @@ export const SceneContent: React.FC<{
 	hand?: HandConfig | null;
 	penTravel?: Scene['penTravel'];
 	carryHand?: Timeline['carryHand'];
-}> = ({resolved, ctx, t, layer, hand, carryHand, penTravel}) => {
-	const {items, hand: selected} = sampleSceneAnimation(resolved, t, ctx.fps, penTravel);
+	screenCamera?: Cam;
+}> = ({resolved, ctx, t, layer, hand, carryHand, penTravel, screenCamera}) => {
+	const {items, hand: selected} = sampleSceneAnimation(resolved, t, ctx.fps, penTravel, screenCamera);
 
 	if (layer === 'hands') {
 		if (selected.kind === 'carry' && carryHand) {
 			const pose = selected.pose;
 			const src = resolveAsset(ctx.videoId, carryHand.src);
 			const nat = ctx.imageSizes[src] ?? {w: 400, h: 400};
-			const scale = pose.scale ?? carryHand.scale ?? 1;
+			const scale = (pose.scale ?? carryHand.scale ?? 1) * (screenCamera?.scale ?? 1);
 			const {columns, rows} = carryHand.grid ?? {columns: 1, rows: 1};
 			const index = Math.round(pose.closed * (columns * rows - 1));
 			const width = nat.w * scale / columns;
@@ -101,7 +94,7 @@ export const SceneContent: React.FC<{
 			return (
 				<div
 					data-carry-hand={pose.phase}
-					style={{position: 'absolute', left: pose.x, top: pose.y, transform: `rotate(${pose.rotate}deg)`,
+					style={{position: 'absolute', left: screenCamera ? 960+(pose.x-screenCamera.x)*screenCamera.scale : pose.x, top: screenCamera ? 540+(pose.y-screenCamera.y)*screenCamera.scale : pose.y, transform: `rotate(${pose.rotate}deg)`,
 						transformOrigin: '0 0', pointerEvents: 'none'}}
 				>
 					<div data-carry-cell={index} style={{position: 'absolute', overflow: 'hidden', width, height,
@@ -118,6 +111,13 @@ export const SceneContent: React.FC<{
 		const scale = (hand.scale ?? 1) * (penTravel?.scale ?? 1);
 		const pose = selected.pose;
 		if (!pose || pose.opacity <= 0.001) return null;
+        if (hand.anchorBottom && screenCamera) {
+            const x = 960 + (pose.x - screenCamera.x) * screenCamera.scale;
+            const y = 540 + (pose.y - screenCamera.y) * screenCamera.scale;
+            return <Img data-draw-hand={pose.active ? 'stroke' : 'travel'} src={url}
+                style={{position:'absolute', left:x-hand.tip.x*scale, top:y-hand.tip.y*scale,
+                    width:nat.w*scale, height:nat.h*scale, opacity:pose.opacity, pointerEvents:'none'}} />;
+        }
 		return (
 			<Img
 				data-draw-hand={pose.active ? 'stroke' : 'travel'}
@@ -164,7 +164,7 @@ export const SceneContent: React.FC<{
 						}}
 					>
 						{r.el.type === 'image' && r.el.penPaint
-							? <PenPaintView r={r as Resolved<ImageElement>} ctx={ctx} items={items} />
+							? <PenPaintView r={r as Resolved<ImageElement>} ctx={ctx} t={t} items={items} />
 							: <ElementBody r={r} s={s} ctx={ctx} t={t} />}
 					</div>
 				);

@@ -15,7 +15,7 @@ export type EnterType =
 	| 'grow'
 	| 'none';
 
-export type ExitType = 'fade' | 'slide-down' | 'shrink' | 'none';
+export type ExitType = 'fade' | 'slide-down' | 'slide' | 'shrink' | 'none';
 
 export type TransitionType =
 	| 'none'
@@ -102,6 +102,7 @@ interface BaseElement {
 	growOrigin?: Vec;
 	enterCurve?: FadeCurve;
 	exitCurve?: FadeCurve;
+	exitOffset?: Vec;
 	zoom?: {at: number; in: number; hold?: number; out: number; scale: number; origin?: Vec};
 	hand?: boolean;
 	exitAt?: number;
@@ -135,7 +136,7 @@ export interface ImageElement extends BaseElement {
 	trace?: boolean;
 	illustration?: {regions: {d: string; at: number; end: number}[]};
 	reveal?: {rows?: number};
-	scatter?: {at: number; out: number; hold?: number; back: number; columns?: number; rows?: number;
+	scatter?: {mode?: 'cycle' | 'out' | 'in'; at: number; out: number; hold?: number; back: number; columns?: number; rows?: number;
 		direction?: Vec; returnDirection?: Vec; rotation?: number; fade?: number};
 	/** đoạn video thật (ghi màn hình…) phát trong khung ảnh, bắt đầu lúc enterAt; `src` là khung đại diện để lấy kích thước */
 	video?: string;
@@ -340,6 +341,9 @@ export type TimelineElement =
 	| CaptionElement;
 
 export interface PenTravel {
+	/** Optional idle gap threshold and edge travel duration, in seconds. */
+	idleExitAfter?: number;
+	edgeTravelSeconds?: number;
 	lift?: boolean;
 	scale?: number;
 	/** Absolute timeline seconds and scene coordinates at the offscreen endpoints. */
@@ -385,6 +389,8 @@ export interface Hud {
 }
 
 export interface HandConfig {
+	anchorBottom?: boolean;
+	armSplit?: number;
 	src: string;
 	tip: Vec;
 	scale?: number;

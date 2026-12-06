@@ -1,0 +1,115 @@
+ORİJİNAL MOTOR REGRESYONLARI
+=========================== short test summary info ============================
+FAILED tests/test_font_writing.py::test_scene_compiler_uses_role_and_speed - ...
+FAILED tests/test_v12_regressions.py::test_adjacent_focus_intervals_preserve_hold
+FAILED tests/test_v12_regressions.py::test_hand_calibration_updates_root_once_and_preserves_legacy_scene
+FAILED tests/test_v12_regressions.py::test_fallback_only_has_no_pen_travel - ...
+FAILED tests/test_v12_regressions.py::test_mixed_and_legacy_share_zero_length_rule
+FAILED tests/test_v12_regressions.py::test_background_screen_layer_keeps_original_entry[BG_READY]
+FAILED tests/test_v12_regressions.py::test_background_screen_layer_keeps_original_entry[BG_HAND_LEFT]
+FAILED tests/test_v12_regressions.py::test_background_screen_layer_keeps_original_entry[BG_HAND_DOWN]
+FAILED tests/test_v12_regressions.py::test_background_screen_layer_keeps_original_entry[BG_FADE_IN]
+FAILED tests/test_v12_regressions.py::test_malformed_carry_reports_error_and_preserves_input
+FAILED tests/test_v12_regressions.py::test_background_carry_against_compiled_pen_window
+FAILED tests/test_v12_regressions.py::test_preflight_has_actionable_errors[fields0-at least 1.5]
+FAILED tests/test_v12_regressions.py::test_preflight_has_actionable_errors[fields1-Unknown formula node]
+FAILED tests/test_v12_regressions.py::test_preflight_has_actionable_errors[fields2-increasing times]
+FAILED tests/test_v12_regressions.py::test_preflight_has_actionable_errors[fields3-requires src and positive w]
+15 failed, 8 passed, 122 warnings in 13.26s
+
+DÜZELTİLMİŞ MOTOR REGRESYONLARI
+.......................                                                  [100%]
+=23 passed, 122 warnings in 6.14s
+
+DÜZELTİLMİŞ DERLEYİCİ KONTROLLERİ
+INK | s-mixed-0 | 240 px/s | 0.77s
+INK | s-mixed-1 | 240 px/s | 1.49s
+INK | s-mixed-2 | 240 px/s | 1.03s
+COMBINED 9 {'start': 3.35, 'end': 8.74115913769135, 'scale': 1.0, 'lift': False, 'from': {'x': 1056.0, 'y': 1300}, 'to': {'x': 1056.0, 'y': 1300}, 'idleExitAfter': 3.0, 'calibrated': True, 'edgeTravelSeconds': 0.65} [{'at': 1.0, 'x': 250.0, 'y': 250.0, 'scale': 1.45}, {'at': 3.0, 'x': 250.0, 'y': 250.0, 'scale': 1.45}, {'at': 3.1, 'x': 850.0, 'y': 250.0, 'scale': 1.45}, {'at': 5.0, 'x': 850.0, 'y': 250.0, 'scale': 1.45}, {'at': 5.5, 'x': 960.0, 'y': 540.0, 'scale': 1}, {'at': 8.0, 'x': 960.0, 'y': 540.0, 'scale': 1}, {'at': 9.0, 'x': 960.0, 'y': 540.0, 'scale': 1.4}]
+combined V1–V11 | PASS | PASS | PASS
+equal focus boundary | PASS | PASS | PASS
+legacy + mixed | ERROR | ERROR:{'id': 's', 'start': 0, 'end': 20, 'elements': [], 'writing': {'rows': [{'content': 'A', 'x': 400, 'baseline': 300, 'size': 50, 'offset': 1, 'duration': 5}]}, 'penTasks': [{'kind': 'write', 'content': 'A', 'x': 400, 'baseline': 300, 'size': 55}]} should not be valid under {'required': ['penTasks', 'writing']} | ValueError:penTasks cannot mix with legacy pen blocks
+INK | s-mixed-0 | 240 px/s | 0.77s
+two simultaneous pen anchors | PASS | ERROR:Sequential pen audio anchors must have increasing times | ValueError:s: audio anchor 4.000s conflicts with earliest pen start 5.167s
+unknown formula operator | PASS | ERROR:Unknown formula node or wrong argument count: unknown | ValueError:Unknown formula node 'unknown'
+formula mark lacks target/color | PASS | ERROR:Formula mark requires target and color | ValueError:Formula mark requires target and color
+legacy zero geometry | PASS | ERROR:Zero length drawing | ValueError:Zero length drawing
+mixed zero geometry | PASS | ERROR:Zero length drawing | ValueError:Zero length drawing
+missing slide offset | PASS | PASS | —
+missing slide offset with element | PASS | ERROR:i: slide_in requires a finite offset {x,y} | ValueError:i: slide_in requires a finite offset {x,y}
+short BG hand | PASS | ERROR:Background hand needs at least 1.5 seconds: s | ValueError:Background hand needs at least 1.5 seconds: s
+INK | s-mixed-0 | 240 px/s | 0.77s
+BG carry and pen overlap | PASS | PASS | compiled Python=[{'level': 'ERROR', 'where': 'scene:s.s-bg', 'message': 'Carry and pen travel intervals overlap'}]
+incomplete native carry | PASS | ERROR:Image requires src and positive w; ERROR:Carry requires start, contact, pickup, land, release, end and finite grip/from/to/target | —
+image missing w | PASS | ERROR:Image requires src and positive w | —
+
+REMOTION — TAMAMLANAN KARELER
+neutral 0
+neutral 90
+pan 30
+pan 60
+pan 90
+zoom-in 30
+zoom-in 60
+zoom-in 90
+zoom-out 30
+zoom-out 60
+zoom-out 90
+in-then-out 90
+in-then-out 150
+in-then-out 180
+in-offcenter 90
+global-B 30
+global-B 150
+global-B 180
+global-C 30
+global-C 150
+global-C 180
+BG_READY 0
+BG_READY 90
+BG_HAND_LEFT 0
+BG_HAND_LEFT 40
+BG_HAND_LEFT 90
+BG_HAND_DOWN 0
+BG_HAND_DOWN 40
+BG_HAND_DOWN 90
+BG_FADE_IN 0
+BG_FADE_IN 45
+BG_FADE_IN 90
+combined 120
+transition-B-push-left 120
+transition-B-push-left 135
+transition-B-push-left 150
+transition-B-push-up 120
+transition-B-push-up 135
+transition-B-push-up 150
+transition-B-fade 120
+transition-B-fade 135
+transition-B-fade 150
+transition-B-pan 120
+transition-B-pan 135
+transition-B-pan 150
+transition-B-zoom-from 120
+transition-B-zoom-from 135
+transition-B-zoom-from 150
+transition-B-none 120
+transition-B-none 135
+transition-B-none 150
+transition-C-push-left 120
+transition-C-push-left 135
+transition-C-push-left 150
+transition-C-push-up 120
+transition-C-push-up 135
+transition-C-push-up 150
+transition-C-fade 120
+transition-C-fade 135
+transition-C-fade 150
+transition-C-pan 120
+transition-C-pan 135
+transition-C-pan 150
+transition-C-zoom-from 120
+transition-C-zoom-from 135
+transition-C-zoom-from 150
+transition-C-none 120
+transition-C-none 135
+transition-C-none 150

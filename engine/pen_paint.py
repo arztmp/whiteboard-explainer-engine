@@ -1,7 +1,7 @@
 """Plan image contact paths before rendering. All widths are in scene pixels."""
 import json
 import subprocess
-from math import ceil, dist
+from math import ceil, dist, acos, pi
 from pathlib import Path
 
 import numpy as np
@@ -186,7 +186,16 @@ def _ink_routes(profile, strength, ratio, full):
     return chosen, coverage
 
 
-def compile_paint(source: Path, src, mode, center, width, start, chrome, *, prefix):
+def _motion_timing(points, length, phase, previous, speed=1.5):
+    # Same default speed multiplier as WRITE; scene controls the multiplier.
+    # Short pen-up moves remain interpolated by the existing HAND renderer.
+    base = 480 if phase == "color" else 430
+    return max(.075, dist(previous, points[0])/ (950*speed)), max(.075, length/(base*speed))
+
+
+def compile_paint(source: Path, src, mode, center, width, start, chrome, *, prefix, speed=1.5, duration=None, pen_speed=None):
+    if not np.isfinite(speed) or speed <= 0 or (duration is not None and (not np.isfinite(duration) or duration <= 0)):
+        raise ValueError("Invalid illustration speed or duration")
     if mode not in {"reveal", "draw", "full"}:
         raise ValueError(f"Unknown pen-paint mode: {mode}")
     with Image.open(source) as original:
@@ -230,17 +239,31 @@ def compile_paint(source: Path, src, mode, center, width, start, chrome, *, pref
         candidate = candidates[item["index"]]
         points = item["points"]
         phase = candidate["phase"]
-        clock += max(.107, dist(previous,points[0])/1050)
-        duration = max(.14, item["length"]/(575 if phase == "color" else 515))
+        if mode in {"draw", "full"}:
+            travel, stroke_duration = _motion_timing(points, item["length"], phase, previous, speed)
+            if pen_speed is not None:
+                stroke_duration = max(.075, item["length"]/pen_speed)
+            clock += travel
+        else:
+            clock += max(.107, dist(previous,points[0])/1050)
+            stroke_duration = max(.14, item["length"]/(575 if phase == "color" else 515))
         paths.append(dict(id=f"{prefix}-paint-{len(paths):03d}", type="path", d=item["d"],
                           stroke=candidate["stroke"], strokeWidth=item["width"], rough=False,
-                          hand=True, enter="draw", enterAt=round(clock,6), enterDuration=round(duration,6),
+                          hand=True, enter="draw", enterAt=round(clock,6), enterDuration=round(stroke_duration,6),
                           paintFor=dict(imageId=image_id, phase=phase)))
-        clock += duration
+        clock += stroke_duration
         previous = points[-1]
+    if duration is not None:
+        factor = duration / (clock-start)
+        for path in paths:
+            path["enterAt"] = round(start+(path["enterAt"]-start)*factor,6)
+            path["enterDuration"] = round(path["enterDuration"]*factor,6)
+            if path["enterDuration"] < 1/30:
+                raise ValueError("Illustration duration too short for 30 FPS contact paths")
+        clock = start+duration
     image_element = dict(id=image_id,type="image",src=src,x=center[0],y=center[1],w=width,h=height,
                          enter="none",penPaint=True)
-    report = dict(mode=mode, source=src, analysisSize=image.size, edgeCoverage=coverage,
+    report = dict(smoothedRoutes=audit.get("smoothedRoutes",0), speed=speed, mode=mode, source=src, analysisSize=image.size, edgeCoverage=coverage,
                   colorRoutes=sum(p["paintFor"]["phase"] == "color" for p in paths),
                   strokeCount=len(paths), requiredSeconds=round(clock-start, 3),
                   previousStrokeCount=len(candidates), removedStrokeCount=len(audit["removed"]),

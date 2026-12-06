@@ -24,12 +24,12 @@ def polyline(points, width, region=None, color=THEME["navy"]):
                   width, region, color)
 
 
-def schedule(strokes, start, end, prefix):
+def schedule(strokes, start, end, prefix, *, smooth=False):
     if not strokes or end <= start:
         raise ValueError("A pen plan needs paths and a positive time range")
     weights = [max(3, stroke.length) for stroke in strokes]
-    minimum = .041
-    lifts = [.044 + dist(a.end, b.start) / 1700 for a, b in zip(strokes, strokes[1:])]
+    minimum = .075 if smooth else .041
+    lifts = [(.075 + dist(a.end, b.start) / 950 if smooth else .044 + dist(a.end, b.start) / 1700) for a, b in zip(strokes, strokes[1:])]
     # Reserve pen-up intervals before distributing the remaining time by stroke length.
     budget = end - start - sum(lifts) - minimum * len(strokes)
     if budget <= 0:

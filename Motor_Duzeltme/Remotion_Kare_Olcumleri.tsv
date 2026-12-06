@@ -1,0 +1,70 @@
+vaka	kare	orijinal_yuzde	duzeltilmis_yuzde	metrik
+BG_FADE_IN	0	0.000	0.000	opak yesil
+BG_FADE_IN	45	0.000	0.000	opak yesil
+BG_FADE_IN	90	100.000	100.000	opak yesil
+BG_HAND_DOWN	0	0.000	0.000	opak yesil
+BG_HAND_DOWN	40	40.889	40.889	opak yesil
+BG_HAND_DOWN	90	100.000	100.000	opak yesil
+BG_HAND_LEFT	0	0.000	0.000	opak yesil
+BG_HAND_LEFT	40	40.337	40.337	opak yesil
+BG_HAND_LEFT	90	100.000	100.000	opak yesil
+BG_READY	0	100.000	100.000	opak yesil
+BG_READY	90	100.000	100.000	opak yesil
+combined	120	82.091	98.572	opak yesil
+global-B	150	83.519	100.000	opak yesil
+global-B	180	100.000	100.000	opak yesil
+global-B	30	57.506	100.000	opak yesil
+global-C	150	83.519	100.000	opak yesil
+global-C	180	100.000	100.000	opak yesil
+global-C	30	57.506	100.000	opak yesil
+in-offcenter	90	98.438	100.000	opak yesil
+in-then-out	150	100.000	100.000	opak yesil
+in-then-out	180	100.000	100.000	opak yesil
+in-then-out	90	100.000	100.000	opak yesil
+neutral	0	100.000	100.000	opak yesil
+neutral	90	100.000	100.000	opak yesil
+pan	30	100.000	100.000	opak yesil
+pan	60	93.750	100.000	opak yesil
+pan	90	87.500	100.000	opak yesil
+transition-B-fade	120	—	100.000	kirmizi/yesil veya karisim
+transition-B-fade	135	—	100.000	kirmizi/yesil veya karisim
+transition-B-fade	150	—	100.000	kirmizi/yesil veya karisim
+transition-B-none	120	—	100.000	kirmizi/yesil veya karisim
+transition-B-none	135	—	100.000	kirmizi/yesil veya karisim
+transition-B-none	150	—	100.000	kirmizi/yesil veya karisim
+transition-B-pan	120	—	100.000	kirmizi/yesil veya karisim
+transition-B-pan	135	—	100.000	kirmizi/yesil veya karisim
+transition-B-pan	150	—	100.000	kirmizi/yesil veya karisim
+transition-B-push-left	120	—	100.000	kirmizi/yesil veya karisim
+transition-B-push-left	135	—	100.000	kirmizi/yesil veya karisim
+transition-B-push-left	150	—	100.000	kirmizi/yesil veya karisim
+transition-B-push-up	120	—	100.000	kirmizi/yesil veya karisim
+transition-B-push-up	135	—	100.000	kirmizi/yesil veya karisim
+transition-B-push-up	150	—	100.000	kirmizi/yesil veya karisim
+transition-B-zoom-from	120	—	100.000	kirmizi/yesil veya karisim
+transition-B-zoom-from	135	—	100.000	kirmizi/yesil veya karisim
+transition-B-zoom-from	150	—	100.000	kirmizi/yesil veya karisim
+transition-C-fade	120	—	100.000	kirmizi/yesil veya karisim
+transition-C-fade	135	—	100.000	kirmizi/yesil veya karisim
+transition-C-fade	150	—	100.000	kirmizi/yesil veya karisim
+transition-C-none	120	—	100.000	kirmizi/yesil veya karisim
+transition-C-none	135	—	100.000	kirmizi/yesil veya karisim
+transition-C-none	150	—	100.000	kirmizi/yesil veya karisim
+transition-C-pan	120	—	100.000	kirmizi/yesil veya karisim
+transition-C-pan	135	—	100.000	kirmizi/yesil veya karisim
+transition-C-pan	150	—	100.000	kirmizi/yesil veya karisim
+transition-C-push-left	120	—	100.000	kirmizi/yesil veya karisim
+transition-C-push-left	135	—	100.000	kirmizi/yesil veya karisim
+transition-C-push-left	150	—	100.000	kirmizi/yesil veya karisim
+transition-C-push-up	120	—	100.000	kirmizi/yesil veya karisim
+transition-C-push-up	135	—	100.000	kirmizi/yesil veya karisim
+transition-C-push-up	150	—	100.000	kirmizi/yesil veya karisim
+transition-C-zoom-from	120	—	100.000	kirmizi/yesil veya karisim
+transition-C-zoom-from	135	—	100.000	kirmizi/yesil veya karisim
+transition-C-zoom-from	150	—	100.000	kirmizi/yesil veya karisim
+zoom-in	30	100.000	100.000	opak yesil
+zoom-in	60	100.000	100.000	opak yesil
+zoom-in	90	100.000	100.000	opak yesil
+zoom-out	30	100.000	100.000	opak yesil
+zoom-out	60	76.481	100.000	opak yesil
+zoom-out	90	56.250	100.000	opak yesil

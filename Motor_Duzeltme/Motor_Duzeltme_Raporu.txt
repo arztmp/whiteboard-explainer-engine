@@ -1,0 +1,43 @@
+DrPUniverse — V12 Motor Düzeltme Raporu
+06.12.2026
+
+TABAN VE TESLİM
+Düzeltme girdisi, kullanıcının onaylı V12 arşivi SHA-256 c7099fa68b4db831cf4d1ed640365a16555539345630b1ca95f676b93f01ea0a ve ayrı Video_Motor.ipynb dosyasıdır. Düzeltme dalı önceki denetim dalından açıldı. GitHub ana dalındaki eski motor yerine arşivdeki V12 kaynakları ve varlıklar dalda kullanıldı. Orijinal arşiv, özgün notebook, orijinal onaylı görseller ve denetim raporları yerinde bırakıldı. Düzeltilmiş notebook ayrı teslim kopyasıdır. Motor.tar.gz.sha256 yalnız hash içerir ve notebook'un okuduğu biçimle uyumludur. Paketi sökmeden önce sha256sum ile harici sağlama dosyasını karşılaştırın.
+
+A01 — V11 viewport kaplaması
+engine/backgrounds.py::compile_backgrounds, yalnız V11 backgroundSpec'ten üretilen görüntüye screenFixed ekler. studio/src/components/Renderers.tsx::SceneLayer ve Board, V11 katmanını kamera dönüşümü öncesinde ve sanat katmanının altında çizer. Arka plan carry eli aynı viewport koordinatlarında kendi giriş/temas/sürükleme/bırakma/çıkış animasyonunu sürdürür. Style C foreground kartları mevcut boardCamera akışını izler. V11 arka planı mevcut SceneStack geçişleriyle çizilir. Legacy world background otomatik dönüştürülmez.
+Gerçek Chromium + Remotion, 1920×1080, 30 fps. Önceki 33 referans kare ve düzeltilmiş 69 kare. Özet, son veya temsil edici karede opak katman yüzdesi:
+- Pan (x=1200, scale=1): 87,500 → 100,000.
+- Merkez zoom in (1,5): 100,000 → 100,000.
+- Merkez dışı zoom in (x=1300, 1,5): 98,438 → 100,000.
+- Zoom out (0,75): 56,250 → 100,000. 1,5'ten 1'e dönüş her iki sürümde 100,000.
+- Global Canvas, B ve C: ilk odak 57,506, ikinci odak 83,519, overview 100,000 → her örnekte 100,000.
+- B/C, altı sahne geçişi ve her birinde üç örnek kare: kırmızı/yeşil veya karışımı pikseller %100. Push-left ve push-up orta kare %50/%50. Zoom-from ve fade karışımı sayımda iki rengin karışımı olarak kabul edilir.
+- Dört giriş kipinin nötr kamerayla karşılaştırılabilen kareleri önce/sonra RGB eşit. HAND_LEFT orta kare %40,337 yeşil, HAND_DOWN %40,889. Bitişte ikisi de %100; FADE_IN yarıda opak karışım, sonunda %100. Bunlar elin piksellerini de içeren ölçümlerdir; kısmi giriş planlanan davranıştır.
+- Birleşik V1–V11 karesi önce %82,091, sonra %98,572 saf yeşil. Kalan pikseller üstüne çizilen öğelerin ve elin piksellerini de içerir. Zemin kaplaması için yalın testler kullanıldı. Tüm sayımlar Remotion_Kare_Olcumleri.tsv içinde.
+Sentetik opak zemin ve alfa içeren test elleri kullanıldı. Kaydırma, yakınlaştırma ve global kadrajın geometri sonucu ölçüldü. Özgün V12 görsellerinin alfa kenarları ve optik kalite onaylanmadı.
+
+A02 — Eş focus uçları
+engine/layout.py::compile_layout. Ortak sınırda önceki anahtar en yakın temsil edilebilir önceki zamana çekilir, bir sonraki odak tam sınırda başlar. Önceden [1,3]/[3,5] iki eş zamanlı key üretip compile_camera'da hata veriyordu. Sonra aynı girdi monoton anahtarlar, iki doğru odak merkezi ve Python PASS verdi. Bir önceki odak aralığı key yeri değiştirilerek korunur.
+
+A03 — Ana timeline kalibrasyonu
+engine/hand.py::apply_hand_plan ve Video_Motor.ipynb hücre 2. Üretim kolu derlenmiş kalem sahnelerini toplar. Tek çağrı ana timeline'a hand/carryHand yazar ve yalnız seçili seyahatleri dönüştürür. calibrated işareti olası tekrarı güvenli kılar. Önce geçici dict çağrısı ana kökte .2 test ölçeğini bıraktı ve TS carryHand reddi verdi. Düzeltilmiş özgün AST çağrısı iki kez yürütüldü; ana kök ölçeği .76, carry uç (470,180) ve seyahat ölçeği her iki çağrıdan sonra 1.0 olarak kaldı. 941×1672 RGBA bekleme kuralı ve kalibrasyon sabitleri aynı.
+Notebook'un yalnız giriş/derleme hücresi değişti. Üretim planı ana kalibrasyon ve final doğrulamadan sonra tekrar yazılır. Diğer hücrelerin içerik eşitliği ve beş hücrenin Python sözdizimi doğrulandı.
+
+A04 — Native yazı regresyonu
+tests/test_font_writing.py::test_scene_compiler_uses_role_and_speed. Eski iki raster image beklentisi başarısızdı. Yeni kontrol native draw path'leri, iki farklı satır geometrisi, #184c72 ve .7 s KaTeX süre kontrolünü doğrular. Önceki 4.0 s penTravel süre farkı kontrolü korundu.
+
+A05/A06 — Formül fallback ve sıfır uzunluk
+engine/formula_write.py::compile_formula ve engine/integration.py::compile_mixed, sahnede gerçek hand stroke varsa penTravel ekler. Önce tek fallback glifi image + penTravel oluşturuyor ve TS penTravel path arıyordu. Sonra eski ve karma akışta yalnız image, penTravel yok; fallback SVG süre davranışı korunur.
+engine/draw.py::geometry_strokes ve engine/integration.py::compile_mixed ortak geometri doğrulaması kullanır. Önce eş uç legacy'de ret, mixed'de M1,1→L1,1 üretip başarıydı. Sonra iki yol da aynı Zero length drawing hatasını, V10 ise alan adını içeren ERROR verir.
+
+A07/A08/A09 — Erken doğrulama
+engine/scene_validator.py::validate, derlenmiş carry ile penTravel kesişimini TS'den önce raporlar. Önce Python final [] ve TS ret idi; sonra Python final ERROR da verir. Eksik native carry önceden KeyError:'end' ile raporu kesiyordu; şimdi zaman ve koordinat beklentisini gösteren ERROR döndürür.
+Preflight ayrıca hatalı formül düğümü, eksik formül mark target/color, V11 el süresi <1.5 s, eş/geri giden kalem ses bağları, eksik native image src/w ve sıfır rota girdilerini renderdan önce reddeder. Örnek: aynı 4.000 s bağ önce preflight PASS iken compile_mixed 5.167 s alt sınırında reddediyordu; şimdi preflight artan zaman şartını bildirir. Named slide için sonlu offset, scatter satır/sütunları için 1..30 tamsayı denetimi engine/effects.py::compile_effects aşamasındadır. Rough seçimi, gerçek derlenmiş path üzerinde V10'da kontrol edilir. Şema korunmuştur; bağlamsal retler preflight, derleyici ve TS katmanlarında uygulanır.
+
+A10 — Katalog ve belgeler
+Renderer çok satırlı ve iç içe alanları TypeScript AST'den alındı. 27 arayüz ve tip takma adları, iç alanlar ve kaynak satırları çıkarıldı. Örneğin scatter'ın direction/returnDirection/rotation/fade alanlarının tamamı şimdi var. 54 plan örneğine 7 eksik mixed geometri/paint kipi ve 3 eksik V9 bağlamı eklendi (64 kayıt). Karma draw/full örnekleri Chromium analizini çalıştırdı. V9 penTasks/element/effect ayrı doğrulandı. Motor_Katalogu.txt, Motor_Kurallari.txt ve Sahne_Tasarim_Kurallari.txt görünür katman, doğrulama ve üretim sözleşmesiyle eşitlendi.
+
+TESTLER VE SINIRLAR
+Önce (orijinal motor + yeni negatif testler): 8 geçti, 15 beklenen başarısızlık; biri eski test beklentisi, 14'ü ek regresyon vakası. Sonra: 23 geçti. TypeScript typecheck geçti. 69 gerçek Remotion test karesi üretildi ve ölçüldü. Kaynak arşivin içindeki medya dosyalarına düzeltme uygulanmadı. Düzeltme paketi açılarak her üye çalışma kopyasıyla bayt bayt karşılaştırıldı.
+Gerçek Kaggle/Drive akışı, gerçek Paul WAV mux ve uzun üretim MP4'ü test edilmedi. V12 render hücresi özgün haliyle bırakıldı; önceki hedefli rapordaki ikame edilmiş chunk/checkpoint deneyini gerçek Drive testi olarak değerlendirmeyin.

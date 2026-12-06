@@ -3,6 +3,7 @@ import {spring} from 'remotion';
 import type {FadeCurve, Move, PenTravel, Vec} from '../types';
 import {clamp, easeDraw, easeIn, easeInOut, easeOut, lerp, progress} from './math';
 import type {Resolved} from './resolve';
+import type {Cam} from './camera';
 
 export interface ElementState {
 	z: number;
@@ -141,7 +142,7 @@ export const computeState = (r: Resolved, t: number, fps: number): ElementState 
 				break;
 			case 'draw':
 				// trace map: tuyến tính để tốc độ bút đều
-				s.draw = el.type === 'image' && el.trace && geom.trace ? p : easeDraw(p);
+				s.draw = (el.type === 'path' && el.paintFor && !/-glyph-\d+$/.test(el.paintFor.imageId)) || (el.type === 'image' && el.trace && geom.trace) ? p : easeDraw(p);
 				break;
 			case 'none':
 				break;
@@ -165,6 +166,12 @@ export const computeState = (r: Resolved, t: number, fps: number): ElementState 
 			case 'fade':
 				s.opacity *= 1 - fadeAt(q, el.exitCurve);
 				break;
+			case 'slide': {
+				const offset = el.exitOffset ?? {x: 0, y: SLIDE};
+				s.dx += offset.x * easeIn(q);
+				s.dy += offset.y * easeIn(q);
+				break;
+			}
 			case 'slide-down':
 				s.dy += SLIDE * easeIn(q);
 				s.opacity *= 1 - easeIn(q);
@@ -326,7 +333,7 @@ export const animateCarry = (r: Resolved, t: number, fps: number, base = compute
 
 type AnimatedItem = {r: Resolved; state: ElementState; hand: CarryHandPose | null};
 
-const travelPen = (items: AnimatedItem[], travel: PenTravel, t: number, fps: number): HandPose | null => {
+const travelPen = (items: AnimatedItem[], travel: PenTravel, t: number, fps: number, camera?: Cam): HandPose | null => {
 	if (t < travel.start || t >= travel.end) return null;
 	const strokes = items.filter(({r}) => r.el.hand === true && r.enter === 'draw' && (r.el.type === 'path' || (r.el.type === 'image' && r.el.reveal)))
 		.sort((a, b) => a.r.enterAt - b.r.enterAt);
@@ -341,10 +348,12 @@ const travelPen = (items: AnimatedItem[], travel: PenTravel, t: number, fps: num
 		return carryGrip(at === t ? state : computeState(r, at, fps), local);
 	};
 
-	let previous = travel.from;
+	const edge = (v: Vec): Vec => camera ? {x: camera.x+(v.x-960)/camera.scale, y:camera.y+(v.y-540)/camera.scale} : v;
+	let previous = edge(travel.from);
 	let previousEnd = travel.start;
-	const moveTo = (next: Vec, at: number): HandPose => {
-		const p = easeInOut(progress(t, previousEnd, at - previousEnd));
+	const moveTo = (next: Vec, at: number, linear = false): HandPose => {
+		const q = progress(t, previousEnd, at - previousEnd);
+		const p = linear ? q : easeInOut(q);
 		return {x: lerp(previous.x, next.x, p), y: lerp(previous.y, next.y, p),
 			opacity: 1, active: false, startedAt: travel.start,
 			lift: travel.lift ? Math.sin(Math.PI * p) : undefined};
@@ -352,21 +361,33 @@ const travelPen = (items: AnimatedItem[], travel: PenTravel, t: number, fps: num
 	for (const stroke of strokes) {
 		const start = stroke.r.enterAt;
 		const end = start + stroke.r.enterDur;
-		if (t < start) return moveTo(tipAt(stroke, 0, start), start);
+		if (t < start) {
+            const next = tipAt(stroke, 0, start);
+            const gap = start - previousEnd;
+            const edgeTime = travel.edgeTravelSeconds ?? .65;
+            if (previousEnd > travel.start && travel.idleExitAfter !== undefined &&
+                gap >= Math.max(travel.idleExitAfter, 2 * edgeTime)) {
+                if (t < previousEnd + edgeTime) return moveTo(edge(travel.to), previousEnd + edgeTime);
+                if (t < start - edgeTime) return null;
+                previous = edge(travel.from);
+                previousEnd = start - edgeTime;
+            }
+            return moveTo(next, start, previousEnd > travel.start && stroke.r.el.type === 'path' && !!stroke.r.el.paintFor && !/-glyph-\d+$/.test(stroke.r.el.paintFor.imageId));
+        }
 		if (t <= end) return {...tipAt(stroke, stroke.state.draw ?? 1, t), opacity: 1, active: true, startedAt: start};
 		previous = tipAt(stroke, 1, end);
 		previousEnd = end;
 	}
-	return moveTo(travel.to, travel.end);
+	return moveTo(edge(travel.to), travel.end);
 };
 
 /** One frame sample drives the drawing, any attached object, and the scene's only hand. */
-export const sampleSceneAnimation = (resolved: Resolved[], t: number, fps: number, penTravel?: PenTravel) => {
+export const sampleSceneAnimation = (resolved: Resolved[], t: number, fps: number, penTravel?: PenTravel, camera?: Cam) => {
 	const items = resolved.map((r, i) => ({r, i, ...animateCarry(r, t, fps)}))
 		.sort((a, b) => a.state.z - b.state.z || a.i - b.i);
 	const carry = items.find((item) => item.hand)?.hand;
 	if (carry) return {items, hand: {kind: 'carry' as const, pose: carry}};
-	const pose = penTravel ? travelPen(items, penTravel, t, fps)
+	const pose = penTravel ? travelPen(items, penTravel, t, fps, camera)
 		: pickHand(items.map(({r, state}) => handPose(r, state, t)).filter((p): p is HandPose => p !== null));
 	return {items, hand: {kind: 'draw' as const, pose}};
 };

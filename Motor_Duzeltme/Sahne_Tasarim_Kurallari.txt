@@ -1,0 +1,44 @@
+DrPUniverse — Sahne Tasarım ve Kontrol Standardı
+Durum: Düzeltilmiş V12 kaynak arşivi ve ayrı düzeltme notebook’u ile hazırlanmıştır.
+
+KAPSAM KAYDI
+Her sahne ve her özellik/alt özellik için şu kayıt tutulur:
+Sahne kimliği | özellik | karar | gerekçe | JSON yolu | kaynak dosya:fonksiyon:satır | teknik kanıt | görsel kanıt
+Kararlar: kullanılacak, uygulanamaz, uygun ama seçilmedi, kaynak doğrulaması bekliyor. Kullanılmayan özelliğe kısa gerekçe yazılır. Özellik kataloğu sürüm ve arşiv SHA-256 ile sabitlenir. Kapsam kapanışında her katalog satırının her sahne için bir kararı olmalıdır. Yeni kaynak sürümünde eklenen özellikler için önceki şablonda eksik satırlar tekrar açılır.
+
+TASARIM KONTROLÜ
+V1_HAND — Kalem ve taşıma eli, temas/grip konumu, ölçek, kalem kalkışı, bekleme ve çıkış. Kamera hareketi altında temas özellikle izlenir.
+V2_WRITE — Metin hiyerarşisi, hizalama, düz/açılı/kavisli/dairesel yerleşim, harf aralığı, renk, kelime/karakter vurgusu, işaretler ve okuma süresi.
+V3_FONT_FORMULA — Font ağırlığı, glif kapsamı ve fallback. Formül yapısı, alt/üst indis ve kökler, matris, vektör, renk ve akış. Matematiksel anlam okunur kalmalıdır.
+V4_DRAW — Doğru/eğri, ok ucu, şekiller, kontur, boyama, tam çizim, kaynak varlık ve süre. Pen-up esnasında mürekkep izi aranır.
+V5_LAYOUT — Bölge geometrisi, odak aralıkları, overview, taşma ve her kasıtlı çakışmanın gerekçesi. Bölge koordinatları ve nesne koordinatları kontrol edilir.
+V6_CANVAS — Single/global seçimi, alt sahne sayısı, ortak tuvalde içeriğin kalıcılığı, geçiş, koordinat ve zaman bağlamı.
+V7_CAMERA — Pan, zoom, overview, return, keyframe zamanları, görüş alanı ve sahne sınırları. İzleyicinin yönünü koruyan hareket yeterliliği.
+V8_EFFECTS — Giriş/çıkış, hareket, dönme, ölçek, zoom, morph, scatter/reassemble ve carry seçenekleri. Her etkinin okunabilirlik ve anlatım amacı kaydedilir.
+V9_AUDIO_SYNC — Paul WAV ve kelime zamanlarının sürümü, anchor indeks ve kenarı, expected, offset, cümle/ifade ile görsel olay hizası.
+V10_SCENE_VALIDATOR — Girdi ve derlenmiş plan raporları. Hatalar kapatılır, uyarılar için kanıt ve karar kaydı tutulur.
+V11_BACKGROUND — Hazır, el ile iki yönde giriş, fade. Kaynak dosya, kadraj, katman, el rotası ve kalem zaman aralıkları.
+V12_RENDER — Kare aralıkları, parça sınırları, checkpoint/retry ve dosya bütünlüğü; concat ve özgün WAV ile eşleme.
+
+TEKNİK DOĞRULAMA
+1. Kaynak SHA-256, şema SHA-256, araç sürümleri, varlık listesi ve ses girdisini kaydet. Gelecekteki teknik kontroller aynı girdilerle yeniden çalıştırılabilmelidir.
+2. JSON sözdizimi ve şema kontrolünü çalıştır. Nesne, sahne, bölge ve tuval kimliklerinin benzersizliğini ve bütün referansların çözüldüğünü kontrol et. Serbest alan kabul eden şema bölümlerinde parametreyi kaynak envanterinden kontrol et.
+3. Sahne ve timeline sınırlarını, süre birimini, mutlak zamanı ve offset'i, sesli anchor çözümünü, klip sürelerini ve sabit kare hızını doğrula.
+4. PenTasks ile eski blokların ayrımını ve derleme sonunda oluşan gerçek kalem aralıklarını kontrol et. Ardışık çizim, yazı ve formül görevlerinde minimum kare sayısı, pen-up ve çakışmaları denetle. Carry ve arka plan el zamanlarını da karşılaştır.
+5. Python derleyici/validator ve TS renderer doğrulamasını kaynakta bulunan giriş noktaları üzerinden çalıştır. Şemadan geçip çalışma zamanında reddedilen birlikte kullanım durumları için ilgili fonksiyon ve hata metnini kaydet.
+6. Gelecekte render üretimi yetkilendirildiğinde ffprobe ölçüleri, kare sayısı, tam decode, checksum ve ses süresi kontrol edilir. Render parçalarının global kare kapsamı ve birleşim sınırları incelenir. V12 checkpoint kullanılıyorsa geri yüklenen parçalarla yeni parçaların aynı render girdisine ait olduğu doğrulanır.
+7. Teknik sonuç başına geçti, başarısız, çalıştırılmadı veya uygulanamaz durumu ve kanıt kaydet.
+
+GÖRSEL KALİTE DOĞRULAMASI
+1. Teknik kontrol raporu ve izlenen medya sürümünü bağla. Görsel incelemede açılış, her hareketin başlangıcı ve sonu, kamera/tuval geçişleri, ses bağı ve render parça sınırları zaman damgasıyla izlenir.
+2. Kompozisyon, odak, boşluk, ölçek, kontrast, metin ve formül okunabilirliği; nesnelerin örtülmesi, taşması ve mobil önizlemede boyutları değerlendirilir.
+3. Kalem temas ucu, mürekkep izi, pen-up, el anatomisinin sürekliliği, carry temas/iniş anı, arka plan katmanı ve kamera altında titreme incelenir. Belgede kabul edildiği yazılan kusur varsa gerçek klipteki yeri ve derecesi kaydedilir.
+4. Anlatımla görsel olaylar, bilimsel anlam, tempo, kamera dönüşü, geçişlerde sıçrama ve WAV sürekliliği değerlendirilir.
+5. Her bulgu için zaman damgası, ilgili özellik, gözlenen durum, öncelik, inceleyen kişi ve karar kaydedilir. Görsel onay ile teknik onay bağımsız alanlarda saklanır.
+
+V12'YE ÖZGÜ KABUL NOKTALARI
+Girdi planında tek legacy kalem bloğu veya penTasks; derlenmiş planda yerel kayıttan tüketilmiş planlayıcı alanlarını ve tek penTravel akışını doğrula. El kalibrasyonunu ana timeline.hand/carryHand üzerinden kontrol et. Legacy mark ve formül mark alanlarını ayrı sözleşmelerden doğrula.
+Layout + cameraMoves birlikteyse odağı izleyen kamera hareketinin son anahtardan sonra başladığını kontrol et. Ortak focus sınırında önceki odak sınırın hemen öncesine kadar korunur. Ses bağıyla birlikte sayısal zaman girilirse çözülen bağ esas alınır; denetim raporuna nihai zaman kaydedilir.
+Her V11 arka plan için orijinal PNG boyutu, kaynak yolu, hedef tuval, aktif kamera ve arka plan animasyonunun ilk/temas/iniş/son anları kaydedilir. V11 arka plan viewport düzlemindedir. 1920×1080 cover kutusunu ve giriş sonrası opak kaplamayı teknik kontrolde, geçiş ve görünen kompozisyonu görsel kontrolde ayrı değerlendir. Pen ve arka plan carry aralıkları TS kontrolünden geçmelidir.
+V12 notebook parça listesi global kare sırasıyla kesintisiz olmalı. İlk ve son kare dahil sayılır. Her parçada SHA-256, kare ve decode doğrulanır. Checkpoint yeniden kullanımında girdilerin cache parmak iziyle uyumu kontrol edilir. Son MP4 başlangıç ve süreleri ffprobe ile, teslim hash'i Drive geri indirmesiyle kontrol edilir.
+Bulguları Motor_Analizi.txt içindeki modül kanıtları ve Motor_Ozellikleri.json içindeki kaynak/örnek kayıtlarıyla eşleştir. Bu teslimde sentetik varlıklarla Remotion kareleri ölçüldü. Özgün görsellerin optik kalitesi ve gerçek Kaggle/Drive akışı ayrıca onaylanmalıdır.

@@ -1,8 +1,9 @@
 import type {Timeline, TimelineElement, Vec} from '../types';
+import {formulaMarkup} from './formula';
 
 const ELEMENT_TYPES = ['formula', 'morph', 'image', 'text', 'counter', 'card', 'bar', 'path', 'rect', 'circle', 'clock', 'caption'];
 const ENTERS = ['slide', 'rotate', 'pop', 'slide-up', 'slide-left', 'slide-right', 'fade', 'draw', 'grow', 'none'];
-const EXITS = ['fade', 'slide-down', 'shrink', 'none'];
+const EXITS = ['fade', 'slide-down', 'slide', 'shrink', 'none'];
 const TRANSITIONS = ['none', 'fade', 'push-left', 'push-up', 'zoom-from', 'pan'];
 
 const REQUIRED: Record<string, string[]> = {
@@ -60,6 +61,10 @@ export const validateTimeline = (tl: Timeline): string[] => {
 		}
 		const travel = s.penTravel;
 		if (travel) {
+            for (const value of [travel.idleExitAfter, travel.edgeTravelSeconds]) {
+                if (value !== undefined && (!Number.isFinite(value) || value <= 0))
+                    errs.push(`${where}: invalid pen idle timing`);
+            }
 			if (!tl.hand || !validPoint(travel.from) || !validPoint(travel.to) ||
 				!Number.isFinite(travel.start) || !Number.isFinite(travel.end) ||
 				(travel.scale !== undefined && (!Number.isFinite(travel.scale) || travel.scale <= 0)) ||
@@ -98,6 +103,13 @@ export const validateTimeline = (tl: Timeline): string[] => {
 			}
 			for (const k of REQUIRED[e.type]) {
 				if ((e as unknown as Record<string, unknown>)[k] === undefined) errs.push(`${w}: thiếu "${k}"`);
+			}
+			if (e.type === 'formula') {
+				try {
+					formulaMarkup(e.latex);
+				} catch (error) {
+					errs.push(`${w}: invalid KaTeX formula: ${(error as Error).message}`);
+				}
 			}
 			if (e.enter && !ENTERS.includes(e.enter)) errs.push(`${w}: enter không hợp lệ (${e.enter})`);
 			if (e.exit && !EXITS.includes(e.exit)) errs.push(`${w}: exit không hợp lệ (${e.exit})`);
@@ -166,10 +178,11 @@ export const validateTimeline = (tl: Timeline): string[] => {
 				const times = [c.start, c.contact, c.pickup, c.land, c.release, c.end];
 				if (c.handScale !== undefined && !positive(c.handScale)) errs.push(`${w}: carry.handScale must be finite and positive`);
 				if (e.type === 'image' && e.role === 'background' && !tl.allowLegacyBackgroundPlacement &&
-					(c.mode !== 'drag' || !c.target || (e.x ?? 0) - e.w / 2 < tl.width ||
-					 c.target.x >= (e.x ?? 0) || (e.y ?? tl.height / 2) !== c.target.y ||
-					 c.handScale === undefined || Boolean(c.after?.length)))
-					errs.push(`${w}: background carry must enter from the right with a calibrated hand and stay at its target`);
+					(c.mode !== 'drag' || !c.target ||
+                     !(((e.x ?? 0) - e.w / 2 >= tl.width && c.target.x < (e.x ?? 0) && (e.y ?? tl.height / 2) === c.target.y) ||
+                       (typeof e.h === "number" && positive(e.h) && (e.y ?? 0) + e.h / 2 <= 0 && c.target.y > (e.y ?? 0) && (e.x ?? tl.width / 2) === c.target.x)) ||
+                     c.handScale === undefined || Boolean(c.after?.length)))
+					errs.push(`${w}: background carry must enter from the right or top with a calibrated hand and stay at its target`);
 				if (!tl.carryHand) errs.push(`${w}: carry requires timeline.carryHand`);
 				if (![c.grip, c.target, c.from, c.to].every(validPoint))
 					errs.push(`${w}: carry requires finite grip, target, from and to points`);

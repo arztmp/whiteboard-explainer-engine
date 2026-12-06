@@ -18,7 +18,15 @@ export const revealAt = (p: number, rows: number) => {
 
 export const scatterAt = (effect: NonNullable<ImageElement['scatter']>, t: number) => {
 	const {at, out, hold = 0, back} = effect;
-	if (t <= at || t >= at + out + hold + back) return null;
+	if (effect.mode === 'in') {
+        if (t >= at + back) return null;
+        return {amount: 1 - easeInOut(progress(t, at, back)), direction: effect.direction ?? {x: 0, y: -80}};
+    }
+    if (effect.mode === 'out') {
+        if (t < at) return null;
+        return {amount: easeInOut(progress(t, at, out)), direction: effect.direction ?? {x: 0, y: -80}};
+    }
+    if (t <= at || t >= at + out + hold + back) return null;
 	const returning = t >= at + out + hold;
 	const p = returning ? 1 - easeInOut(progress(t, at + out + hold, back)) : easeInOut(progress(t, at, out));
 	const blend = easeInOut(progress(t, at + out, hold));

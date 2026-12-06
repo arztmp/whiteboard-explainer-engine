@@ -1,0 +1,39 @@
+DrPUniverse — V12 düzeltme kataloğu
+
+Paketin SHA-256 değeri yanındaki Motor.tar.gz.sha256 dosyasında bulunur. Bu belge ve Motor_Ozellikleri.json, ayrı düzeltme paketinin davranışını açıklar.
+
+V1_HAND — engine/hand.py, studio/src/components/SceneContent.tsx
+Kalem_El.png: RGBA 1024×1536, tip (215,48), scale .76, anchorBottom=true. El.png: RGBA 941×1672, tip (470,180), scale .76. PNG'ler notebook tarafından Motor/Assets'ten alınır. apply_hand_plan, ana timeline'ın hand ve carryHand alanlarını doldurur. Opsiyonel scenes yalnız seçili penTravel pencerelerini dönüştürür. Derlenmiş calibrated işareti .42 ölçek dönüşümünün tekrarlanmasını engeller. Varsayılan boşta çıkış 3 s, kenar yolculuğu .65 s. Carry ve kalem zaman aralıkları ayrık olmalıdır.
+
+V2_WRITE — engine/write.py
+Legacy writing.rows, marks, offset=1, duration=8, speed=1.5, handScale=.42. Satır content/x/baseline/size, role title/subtitle/body, weight, color, letterSpacingFactor=.85, wordColors, charColors, align ve straight/angled/arc/circle. Öncelik karakter, kelime, ardından satır rengi. Süre duration/speed. Legacy mark points/width/offset/duration ile çizilir, aynı target yalnız bir kez kullanılır. Üretim fontu Compact native path. Ayrı scripts/compile-pen-writing.py eski Be Vietnam girişidir.
+
+V3_FONT_FORMULA — engine/formula_write.py, font_pen.py, marker_styles.py
+Legacy formulas.rows, marks, handScale=.42; satır content/x/baseline/size/offset/duration, speed=1, weight=500, color, spacing=.85. Formül mark target, kind, color, points, width, offset, duration bekler. Düğümler row, sup, sub, fraction, limits (sembol, alt, üst), root, nthroot, vector, matrix ve color. Matematik glif fallback'i SVG fade. Sahne yalnız fade glifleri içerirse penTravel oluşturulmaz. Native type=formula, latex ile ayrı KaTeX gösterimidir.
+
+V4_DRAW — engine/draw.py, pen_paint.py, integration.py
+line/arrow, circle/ellipse, rectangle/triangle, draw/full. Geometri ortak doğrulaması pozitif strokeWidth, sonlu koordinatlar ve sıfırdan büyük rota uzunluğu ister. Legacy geometrik çizimde duration zorunlu. Arrow head=26, double ve iki uçla control eğrisi. draw/full src, center, width ve legacy speed/duration; PNG reveal üretim akışında kapalı. Karma penTasks write/formula/geometriler/draw/full sıralıdır; speed görev > sahne > timeline > 240 px/s. Legacy bloklarla karıştırılmaz. Karma süre rota, minimum stroke ve pen-up aralığından çıkar.
+
+V5_LAYOUT — engine/layout.py
+regions[].id/bounds/focus/camera/allowOutside/allowOverlapWith, strict, overviewAt. Varsayılan kamera bölge merkezi ve 1.45. Eş bitiş/başlangıç zamanında önceki odak sınırın hemen öncesine kadar tutulur, sınırda sonraki odak başlar. İç içe zamanlar reddedilir. Bölge koordinatları nesneleri otomatik taşımaz.
+
+V6_CANVAS — engine/canvas.py
+canvas_mode single/global, canvas_id, transition ve global subscenes. Global en az iki alt bölge, tek elements dizisi, mutlak zaman. strictLayout=true varsayılan. Layout veya açık camera ile birlikte verilmez. Transition none/fade/push-left/push-up/zoom-from/pan; canvas transition varsayılan .75 s. İlk sahnede geçiş uygulanmaz.
+
+V7_CAMERA — engine/camera.py, studio/src/lib/camera.ts
+camera keyframes ve cameraMoves pan/zoom/overview/return. at mutlak saniye; ses bağı varsa çözümlenen at kullanılır. duration pozitif; çakışma ve sahne sınırı denetlenir. Zoom scale pozitif ve x/y isteğe bağlı, nesne zoom'u ayrı davranıştır.
+
+V8_EFFECTS — engine/effects.py, studio/src/lib/anim.ts ve validate.ts
+Named efektler fade_in/out, slide_in/out, grow/shrink, instant, move/rotate/scale/transform, zoom, scatter/reassemble/scatter_cycle, carry. Slide offset sonlu {x,y}; scatter satır/sütun 1..30 tamsayı, named varsayılan 12×12. Aynı giriş/çıkış, carry, scatter veya zoom ailesi bir nesnede tekrarlanamaz. Native field ayrıntıları, farklı varsayılanları ve morph/legacy raster bayrakları Motor_Ozellikleri.json içinde. Morph açık allowMorph ile, eş boyutlu sonlu konturlarla çalışır.
+
+V9_AUDIO_SYNC — engine/audio_sync.py, integration.py
+audioAnchor.word sıfır tabanlı, edge=start/end, varsayılan start; offset varsayılan 0 saniye, expected isteğe bağlı doğrulama. penTasks, elements, effects ve cameraMoves alanlarında çözülür. Aynı girişte at verilmişse anchor önceliklidir. Kalem bağları zaman olarak artmalı ve çizimin gerçek süresiyle çakışmamalı. Otomatik anlamsal eşleştirme yok.
+
+V10_SCENE_VALIDATOR — engine/scene_validator.py
+Şema ve V10 preflight ayrı katmanlar. Preflight formül düğümü/mark, sıfır rota, V11 süreleri, native image genişliği ve eş/geri giden kalem ses bağlarını raporlar. Final Python kontrolü rough path ve carry/penTravel çakışmalarını raporlar. Native carry zorunlu zaman ve noktalar eksikse yapılandırılmış hata. TS validator renderer metadata aşamasında ek kontrol uygular. Hatalar render öncesinde engellenir.
+
+V11_BACKGROUND — engine/backgrounds.py, studio/src/components/Renderers.tsx
+backgroundSpec effect/src/at/duration. BG_READY başlangıçta duration=0; diğerleri varsayılan 3 s. BG_HAND_LEFT sağdan, BG_HAND_DOWN yukarıdan; her ikisi en az 1,5 s ve ortak 0,76 taşıma kalibrasyonu. BG_FADE_IN opacity ile açılır. Derlenen görüntü 1920×1080 cover ve viewport katmanındadır. Düzlem V7 pan/zoom ve V6 global odaklarından bağımsızdır. Giriş sırasında kısmi görünürlük, elin sürükleme/çıkışı ve sahne geçişi korunur. Legacy native arka planı yalnız role=background olduğu için bu düzleme taşınmaz.
+
+V12_RENDER — Video_Motor.ipynb, studio/scripts/render.mjs, studio/src/lib/metadata.ts
+Notebook test/üretim ayrımı, SHA-256 arşiv doğrulaması, global kare dilimleri, SHA/decode checkpoint, concat ve seçilen WAV'ın AAC mux'u. 1920×1080 / 30 fps. Varsayılan parça 20 s, concurrency %50, Drive checkpoint true. Kalibrasyon üretim kolunda nihai ana timeline'a uygulanır ve başarılı final doğrulamadan sonra timeline yeniden yazılır. Yerel Remotion kareleri test edildi. Gerçek Kaggle/Drive çalıştırması yapılmadı.

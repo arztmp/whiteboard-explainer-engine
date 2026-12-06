@@ -1,0 +1,19 @@
+Onaylı V12 arşivine göre paket farkı (M=değişti, A=eklendi).
+A	Motor_Katalogu.txt
+A	Motor_Kurallari.txt
+A	Motor_Ozellikleri.json
+A	Sahne_Tasarim_Kurallari.txt
+M	engine/backgrounds.py
+M	engine/draw.py
+M	engine/effects.py
+M	engine/formula_write.py
+M	engine/hand.py
+M	engine/integration.py
+M	engine/layout.py
+M	engine/scene_validator.py
+M	studio/src/components/Renderers.tsx
+M	tests/test_font_writing.py
+A	tests/test_v12_regressions.py
+M	Video_Motor.ipynb (ayrı düzeltilmiş teslim kopyası)
+
+Git dalına onaylı arşivden alınan upstream V12 kaynak/varlık farkları da taşındı. Paket farkı yukarıdaki listedir.

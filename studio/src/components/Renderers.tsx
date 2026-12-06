@@ -8,6 +8,9 @@ import {resolveElement, type Ctx} from '../lib/resolve';
 import type {Scene, Timeline, TransitionType, Vec} from '../types';
 import {SceneContent, useResolvedScene} from './SceneContent';
 
+const isViewportBackground = (el: Scene['elements'][number]) =>
+	el.type === 'image' && el.role === 'background' && el.screenFixed === true;
+
 export interface NormTransition {
 	type: TransitionType;
 	d: number;
@@ -38,12 +41,25 @@ const SceneLayer: React.FC<{
 	hideHands: boolean;
 	wrapper: React.CSSProperties;
 	cam: Cam;
-}> = ({scene, tl, ctx, t, fontsOk, wrapper, cam, hideHands}) => {
+	backgroundPass?: 'elements' | 'hands';
+}> = ({scene, tl, ctx, t, fontsOk, wrapper, cam, hideHands, backgroundPass}) => {
 	const resolved = useResolvedScene(scene, ctx, fontsOk);
-	const overlay = resolved.filter((item) => item.el.screenFixed);
-	const artwork = overlay.length ? resolved.filter((item) => !item.el.screenFixed) : resolved;
+	const background = resolved.filter(({el}) => isViewportBackground(el));
+	const backgroundTime = Math.max(t, scene.start);
+	const sceneBackground = scene.background ?? tl.background ?? (ctx.brand ? brand.white : '#F7F8FA');
+	if (backgroundPass) {
+		if (!background.length || (backgroundPass === 'hands' && hideHands)) return null;
+		return (
+			<AbsoluteFill style={{overflow: 'hidden', ...wrapper}}>
+				<SceneContent resolved={background} ctx={ctx} t={backgroundTime} layer={backgroundPass} carryHand={tl.carryHand} />
+			</AbsoluteFill>
+		);
+	}
+	const overlay = resolved.filter(({el}) => el.screenFixed && !isViewportBackground(el));
+	const artwork = resolved.filter(({el}) => !el.screenFixed);
 	return (
-		<AbsoluteFill data-scene={scene.id} style={{background: scene.background ?? tl.background ?? (ctx.brand ? brand.white : '#F7F8FA'), overflow: 'hidden', ...wrapper}}>
+		<AbsoluteFill data-scene={scene.id} style={{background: sceneBackground, overflow: 'hidden', ...wrapper}}>
+			{background.length > 0 && <SceneContent resolved={background} ctx={ctx} t={backgroundTime} layer="elements" />}
 			<div
 				style={{
 					position: 'absolute',
@@ -56,9 +72,11 @@ const SceneLayer: React.FC<{
 				}}
 			>
 				<SceneContent resolved={artwork} ctx={ctx} t={t} layer="elements" />
-				{!hideHands && <SceneContent resolved={artwork} ctx={ctx} t={t} layer="hands" penTravel={scene.penTravel} hand={tl.hand} carryHand={tl.carryHand} />}
+				{!hideHands && !tl.hand?.anchorBottom && <SceneContent resolved={artwork} ctx={ctx} t={t} layer="hands" penTravel={scene.penTravel} hand={tl.hand} carryHand={tl.carryHand} />}
 			</div>
+            {!hideHands && tl.hand?.anchorBottom && <SceneContent resolved={artwork} ctx={ctx} t={t} layer="hands" penTravel={scene.penTravel} hand={tl.hand} carryHand={tl.carryHand} screenCamera={cam} />}
 			{overlay.length > 0 && <SceneContent resolved={overlay} ctx={ctx} t={t} layer="elements" />}
+			{!hideHands && background.length > 0 && <SceneContent resolved={background} ctx={ctx} t={backgroundTime} layer="hands" carryHand={tl.carryHand} />}
 		</AbsoluteFill>
 	);
 };
@@ -80,7 +98,7 @@ export const SceneSlideLeft = (p: number, width: number, incoming: boolean) => {
 	return `translateX(${incoming ? seam : seam - width}px)`;
 };
 
-export const SceneStack: React.FC<{tl: Timeline; ctx: Ctx; t: number; fontsOk: boolean}> = ({tl, ctx, t, fontsOk}) => {
+export const SceneStack: React.FC<{tl: Timeline; ctx: Ctx; t: number; fontsOk: boolean; backgroundPass?: 'elements' | 'hands'}> = ({tl, ctx, t, fontsOk, backgroundPass}) => {
 	const scenes = sortedScenes(tl);
 	const W = tl.width;
 	const H = tl.height;
@@ -158,7 +176,7 @@ export const SceneStack: React.FC<{tl: Timeline; ctx: Ctx; t: number; fontsOk: b
 			wrapper.transformOrigin = '50% 50%';
 		}
 		layers.push(
-			<SceneLayer key={scene.id} scene={scene} tl={tl} ctx={ctx} t={tl.sceneSlideLeft ? Math.max(t, scene.start) : t} fontsOk={fontsOk} wrapper={wrapper} cam={cam} hideHands={Boolean(tl.sceneSlideLeft && transitioning)} />,
+			<SceneLayer backgroundPass={backgroundPass} key={scene.id} scene={scene} tl={tl} ctx={ctx} t={tl.sceneSlideLeft ? Math.max(t, scene.start) : t} fontsOk={fontsOk} wrapper={wrapper} cam={cam} hideHands={Boolean(tl.sceneSlideLeft && transitioning)} />,
 		);
 	});
 	return <>{layers}</>;
@@ -179,7 +197,7 @@ const BoardScene: React.FC<{
 	const resolved = useResolvedScene(scene, ctx, fontsOk);
 	return (
 		<div style={{position: 'absolute', left: origin.x, top: origin.y, width: tl.width, height: tl.height}}>
-			<SceneContent resolved={resolved} ctx={ctx} t={t} layer={layer} penTravel={scene.penTravel} hand={tl.hand} carryHand={tl.carryHand} />
+			<SceneContent resolved={resolved.filter(({el}) => !isViewportBackground(el))} ctx={ctx} t={t} layer={layer} penTravel={scene.penTravel} hand={tl.hand} carryHand={tl.carryHand} />
 		</div>
 	);
 };
@@ -258,6 +276,7 @@ export const Board: React.FC<{tl: Timeline; ctx: Ctx; t: number; fontsOk: boolea
 		);
 	const tile = 256 * cam.scale;
 	const noiseOn = tl.paperNoise ?? true;
+	const hasViewportBackground = scenes.some((scene) => scene.elements.some(isViewportBackground));
 	return (
 		<AbsoluteFill style={{background: tl.background ?? (ctx.brand ? brand.white : '#FCFCFA'), overflow: 'hidden'}}>
 			{noise && noiseOn ? (
@@ -272,6 +291,7 @@ export const Board: React.FC<{tl: Timeline; ctx: Ctx; t: number; fontsOk: boolea
 					/>
 				</>
 			) : null}
+			{hasViewportBackground && <SceneStack tl={tl} ctx={ctx} t={t} fontsOk={fontsOk} backgroundPass="elements" />}
 			<div
 				style={{
 					position: 'absolute',
@@ -290,6 +310,7 @@ export const Board: React.FC<{tl: Timeline; ctx: Ctx; t: number; fontsOk: boolea
 					<BoardScene key={`h-${s.id}`} scene={s} origin={o} tl={tl} ctx={ctx} t={t} fontsOk={fontsOk} layer="hands" />
 				))}
 			</div>
+			{hasViewportBackground && <SceneStack tl={tl} ctx={ctx} t={t} fontsOk={fontsOk} backgroundPass="hands" />}
 		</AbsoluteFill>
 	);
 };

@@ -1,0 +1,11 @@
+DrPUniverse — V12 düzeltme kuralları
+
+1. Motor hikâyeden bağımsızdır. Plan Master.txt, Paul kelime zamanları, seçili görseller ve aynı pakete ait katalog/şema ile hazırlanır. İçerik ve anlatım kararları yazara aittir.
+2. Onaylı görselleri değiştirmeyin. El.png uzun kollu RGBA 941×1672, tip (470,180), scale .76 kalır. Kalem_El.png 1024×1536, tip (215,48), scale .76 ve anchorBottom=true. Üretim notebook'u kök hand/carryHand'i yazar. Kalibre edilmiş penTravel tekrar ölçeklenmez.
+3. Legacy writing/formulas/drawing bloklarından yalnız uygun olanı kullanın. Karma yol planlanıyorsa penTasks ile eski yolları birleştirmeyin. Kalem ve carry aralıkları ayrık. Renk ve geometrik anlamı koruyun, PNG reveal üretim girdisinde kullanılmasın.
+4. Metin, Compact native path yolunu kullanır. SVG fade yalnız matematik TTF fallback davranışıdır. Formül mark target ve color ister. Rough dünya dekorunda kullanılabilir; penTravel ile çizilen path, rough açık olmamalıdır.
+5. Layout focus ve kameraMoves mutlak saniyedir. Ortak bir odak sınırı kullanılabilir. Çakışan odak ve komutlar yasaktır. Kalem ses bağları artmalı ve önceki görevin gerçek bitişinden önce olmamalıdır. Anchor, aynı komutta at değerini geçersiz kılar.
+6. V11 backgroundSpec ayrı viewport katmanında çizilir. Pan, zoom ve global kamera odağı bu katmanı dönüştürmez. Kalem ve arka plan taşıma eli çakışmamalı. READY başta hazır, FADE_IN saydamlıktan, LEFT/DOWN fiziksel el taşımasıyla girer. El girişlerinde minimum 1,5 s. Animasyon sırasında kısmi görünürlük ve fade bilinçli tasarım öğeleridir. Tam kaplama değerlendirmesinde opak varlık ve tamamlanmış giriş esas alınır.
+7. JSON Schema, Python preflight, derleme, Python final ve TS renderer denetimi uygulanır. Şemadan geçiş çalışma zamanı kabulü yerine geçmez. Teknik kabul, görsel onay ve gerçek Kaggle/Drive çalıştırması ayrı kaydedilir.
+8. Arşiv ve SHA-256 eşleşmesi zorunlu. Düzeltme paketi, aynı sürüme ait Video_Motor.ipynb ve belgelerle kullanılır. Kaggle notebook'unda beş hücre bulunur. Bu teslimde Drive'a yükleme veya gerçek Kaggle/Drive testi yapılmadı.
+9. Render ölçütleri global kare aralıklarının sıra, dahil uç ve toplam kare sayısı; beklenen 1920×1080 / 30 fps; parça decode/hash; final ses ve görüntü süre eşleşmesi; son SHA-256. Görsel kabulde kalem teması, taşıma gribi, okunabilirlik, çakışma ve geçiş ayrı izlenir.
