@@ -1,0 +1,59 @@
+DrPUniverse — 20 saniyelik V12 Kaggle kabul testi
+
+Kullanılacak notebook: Video_Motor_Kabul.ipynb. Düzeltilmiş üretim notebook'unun ayrı kabul kopyasıdır. Beş kod hücresi kalır. Hücre 0'da TEST_MODE=True, checkpoint açık, parça süresi 5 s ve RUN_ID='kabul-001'. Ayrı üretim ayarı yapmanız gerekmez.
+
+DRIVE'A YÜKLENECEK DOSYALAR
+
+Youtube_Kanali/
+  Motor_Kabul/
+    V12/
+      Package/
+        Motor.tar.gz
+        Motor.tar.gz.sha256
+        Assets/
+          El.png
+          Kalem_El.png
+          Backgrounds/
+            BG_Light.png
+            BG_Dark.png
+      Inputs/
+        Acceptance.wav
+
+- Motor.tar.gz ve Motor.tar.gz.sha256, 1bc93b1 commit'indeki Motor_Duzeltme/ klasöründen. ZIP açmayın, dosya adlarını değiştirmeyin. Beklenen SHA-256: 7db940d89fd46484e790b0db643e365bd524cd0aebdad8ed7758289d54eaeecf.
+- Dört PNG için onaylı özgün dosyaların kopyasını kullanın. El.png RGBA 941×1672, Kalem_El.png RGBA 1024×1536. Arka planların ikisi de tamamen opak 1920×1080 PNG olmalı.
+- Acceptance.wav en az 20 saniyelik, duyulabilir gerçek bir PCM WAV kaydı olsun. Mevcut kısa anlatımdan bir bölüm kullanılabilir. Notebook ilk 20 saniyeyi AAC olarak MP4'e ekler. Master, WhisperX, transcript veya hikâye planı yüklemeniz gerekmez.
+- Notebook dosyasını Kaggle'a import edin. Drive operasyonu için Kaggle Internet açık olmalı ve Secrets altında RCLONE_CONFIG bu notebook'a erişilebilir olmalı. Hücre 0'da varsayılan rclone remote adı YoutubeKanali. Farklı ad kullanılıyorsa REMOTE_NAME'i kendi remote adınızla eşleyin. Remote aynı Drive kökünde Youtube_Kanali klasörünü görmeli.
+- Orijinal Youtube_Kanali/Motor klasörü yerinde kalır. Package ve Inputs yalnız okuma girdileridir. Checkpoints ve Delivery klasörlerini notebook oluşturur.
+
+KAGGLE'DA ÇALIŞTIRMA SIRASI
+
+0 → 1 → 2 → 3 → 4. Her hücre bitince sıradakine geçin.
+0 — Ayrı Drive test kökünü ve RUN_ID'yi belirler, rclone bağlantısını doğrular.
+1 — Ayrı Package altından arşivi ve iki el dosyasını alır, hash doğrular, Remotion ortamını hazırlar.
+2 — Arka plan PNG'leri ve gerçek WAV'ı alır, 600 karelik planı derler ve Python preflight/final kontrollerini çalıştırır.
+3 — Gerçek Remotion renderı ile 0–149, 150–299, 300–449, 450–599 global karelerini yazar. Her parçayı ölçer, decode eder ve SHA-256 ile Drive checkpoint'e kopyalar. Her checkpoint'i temiz geçici klasöre Drive'dan geri indirip bayt/hash ve decode ile doğrular. Birleştirir, AAC mux yapar, 600 kare/30 FPS/süre/ses/seviye ve örneklenen arka plan kaplamasını kontrol eder. Başarılıysa V12_Kabul_QC.json yaratır.
+4 — MP4 ve QC JSON'u Delivery/kabul-001 altına --immutable ile teslim eder ve Drive'dan geri indirip her ikisinin SHA-256 değerini doğrular. Aynı RUN_ID ile içerik değişmişse var olan teslimin üstüne yazmaz. Yeni girdiyle test için hücre 0'da yeni RUN_ID seçip 0–4 çalıştırın.
+
+İLK ÇALIŞMADAN SONRA İSTEĞE BAĞLI CHECKPOINT YENİDEN KULLANIMI
+
+Aynı girdilerle hücre 3 tekrar çalıştırıldığında dört REUSE beklenir. Bu tekrar yerel cache de kullanabilir. Drive'dan yeniden kurmayı özel olarak görmek için temiz Kaggle oturumunda, aynı girdiler ve RUN_ID ile 0–3'ü çalıştırın. İçerik tabanlı anahtar değişmemişse dört REUSE beklenir. İlk çalışmadaki dört ayrı Drive geri okuma kontrolü, bu ikinci koşu yapılmasa da QC içinde kayıtlıdır.
+
+KABUL NOKTALARI
+
+0–5 s BG_READY + Global Canvas iki fokus ve overview; 5–10 s BG_HAND_LEFT; 10–15 s BG_HAND_DOWN; 15–20 s BG_FADE_IN, pan ve zoom 1,5 → 0,74 → overview. Her bölüm kısa native yazı ve ok çizimi içerir. El arka planı önce taşır, kalem sonra çalışır. Bölümler push-left ile bağlanır. 5–6,8 ve 10–11,8 s arasındaki girişte kısmi örtülme, 15–16,8 s arasındaki fade normaldir.
+QC JSON 10 karede magenta taban sızıntısını ölçer (dört tamamlanmış arka plan ve örneklenen kamera konumları, %0,1 eşik, kodlanmış MP4 pikselleri). Bu örneklem kare örnekleri dışında tam kapsama garantisi vermez. Görsel kabul için 5. ve 10. saniyeden sonraki taşıma elinin kavrama/çıkışına, her bölümde kısa harf ve ok çiziminde kalem ucuna, 16,95–19,2 s arasındaki kamera hareketlerinde kadraj kenarlarına bakın. WAV dahil bir kez dinleyin. Otomatik audio testi ses akışı, başlangıç/süre ve tepe seviyesini kontrol eder.
+
+ÇIKTILAR
+
+Drive: Youtube_Kanali/Motor_Kabul/V12/Delivery/kabul-001/V12_Kabul.mp4 ve V12_Kabul_QC.json.
+Drive: Youtube_Kanali/Motor_Kabul/V12/Checkpoints/<içerik-anahtarı>/ altında dört MP4 ve dört SHA-256.
+Kaggle: /kaggle/working/V12_Kabul.mp4. QC yerel yolu /kaggle/working/DrPUniverse/V12_Kabul/kabul-001/Motor_Test/V12_Kabul_QC.json.
+
+PAKET BAĞLANTILARI
+
+https://raw.githubusercontent.com/arztmp/whiteboard-explainer-engine/1bc93b11ad55fe48417d70d97db1ed6554e2d9ca/Motor_Duzeltme/Motor.tar.gz
+https://raw.githubusercontent.com/arztmp/whiteboard-explainer-engine/1bc93b11ad55fe48417d70d97db1ed6554e2d9ca/Motor_Duzeltme/Motor.tar.gz.sha256
+
+HAZIRLIK DOĞRULAMASI
+
+Beş hücre sözdizimi kontrolünden geçti. Hücre 2–4 akışı yerelde, gerçek Remotion/FFmpeg ve sentetik 1920×1080 arka plan, el ve sinüs WAV ile doğrulandı. 600 kare çıktı, 10 örnek karede 0 magenta piksel ve dört checkpoint geri okuması alındı. Drive çağrıları bu provada geçici yerel klasöre yönlendirildi. Gerçek Kaggle, Drive yetkileri, kullanıcı PNG'lerinin görsel kalitesi ve gerçek anlatım bu yerel provada sınanmadı.
