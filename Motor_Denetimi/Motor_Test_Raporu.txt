@@ -1,0 +1,122 @@
+DrPUniverse — V12 Motor Hedefli Test Raporu
+06.12.2026
+
+GİRDİLER VE YÖNTEM
+
+Motor.tar.gz SHA-256 c7099fa68b4db831cf4d1ed640365a16555539345630b1ca95f676b93f01ea0a. Denetim raporları codex/v12-motor-denetimi dalındaki b73bd0a commit'inden alındı. Motor kaynakları bu arşivden okundu. Çıkarılmış tüm dosyaların arşivdeki baytlarla eşitliği test sonunda tekrar doğrulandı. Kullanıcının eklediği Video_Motor.ipynb üzerinden üretim satırı ve V12 hücre mantığı test edildi.
+Yöntem: gerçek Python derleyicileri, Draft 2020-12 ve Python/TS validator, Chromium/Remotion ile 1920×1080 PNG test kareleri, piksel sayımı, arşivdeki pytest paketi ve notebook hücresi için izole kontrol akışı. Onaylı görseller yerine sentetik opak yeşil zemin ve alfa içeren test sprite'ları kullanıldı. Ölçümler vaka örneklemesidir. Üretim kalibrasyonunun optik kalitesi, gerçek Paul WAV, Drive/Kaggle ve uzun üretim renderı bu testin kapsamına girmedi. V12 kontrol akışı deneyinde dış süreçler ve Drive ikame edildi. Gerçek renderer ayrıca bağımsız PNG testinde çalıştırıldı. Geçici test girdileri, kareler ve test komutları repoya gönderilmedi.
+
+BAŞARILI BİRLİKTE ÇALIŞMA KONTROLLERİ
+
+P01 — V1–V11 birleşik akış. Gerçek zincir: V9 resolve_audio → V6 compile_canvas → V5 compile_layout → V7 compile_camera → V8 compile_effects → V11 compile_backgrounds → V2/V3/V4 compile_mixed → V1 apply_hand_plan → V10 final/TS. Global Canvas, iki bölge, overview, sonradan kamera zoom'u, aynı kelimeye bağlı metin girişi ve ayrı fade_in nesnesi, sıra içinde metin/kesir/çizgi, BG_READY bir arada. Kelime 4,000 s; ilk kalem aralığı 3,350 s'de başladı ve 8,741 s'de bitti. Dokuz element, yedi kamera anahtarı; şema, Python preflight, Python final ve TS geçti. 120. kareyi Remotion oluşturdu. Bu birleşim teknik olarak çalıştı; kadraj doluluğu ayrıca A01'dedir.
+P02 — V12 notebook hücre 3 kontrol akışı. Özgün hücre kodu, register edilen subprocess ikameleri ile 65 kare, 30 fps, 1 sn parça girdisinde çalıştırıldı. İlk tur --frames=0-29, 30-59, 60-64 oluşturdu. İkinci tur üç parçayı da yeniden kullandı ve render çağırmadı. 30–59 parçasının baytları değiştirildiğinde üçüncü tur yalnız 30–59'u tekrar istedi. SHA/yeniden kullanım ve dahil uç aritmetiği doğrulandı. FFmpeg mux/concat, ffprobe içerik ölçümü, Drive ve gerçek checkpoint dayanıklılığı bu ikame deneyinde doğrulanmadı.
+P03 — V8/V10 doğrulanmış ret. Eksik slide_in.offset şemadan geçti, Python preflight derleyiciye ulaşıp ERROR:'offset' verdi. BG el/kalem çakışması Python finalden geçti, TS tarafından ret edildi (A07). Böylece şema, Python ve TS sonuçları ayrı kaydedildi.
+
+A01 — Sahne tasarım hatası
+Bulgu: Tam kaplama gereken sahnelerde arka plan, dünya koordinatlarına yerleştiği için kamera ayarlarıyla kadraj dışında kalabilir. Açılma animasyonunun ilk karelerinde doğal kısmi kaplama ayrı bir tasarım davranışıdır.
+Teknik kanıt: Her kare 2.073.600 piksel. Yeşil piksel oranı arka planın tam opak görünen alanını ölçer. Yüzde 100, testteki tüm kare piksellerinin (0,255,0) olduğunu gösterir.
+Vaka                                 Kareler (0 tabanlı)     Opak kaplama
+BG_READY, kamera nötr                0 / 90                 %100 / %100
+Pan x=960→1200, y=540, ölçek 1        30 / 60 / 90           %100 / %93,750 / %87,500
+Merkez zoom in 1→1,5                 30 / 60 / 90           %100 / %100 / %100
+Zoom out 1→0,75                      30 / 60 / 90           %100 / %76,481 / %56,250
+Merkez zoom 1,5→1                    90 / 150 / 180         %100 / %100 / %100
+Merkez dışı zoom 1,5, x=1300         90                     %98,438
+Global Canvas, B ve C ayrı ayrı      30 / 150 / 180         %57,506 / %83,519 / %100
+BG_HAND_LEFT, sabit kamera           0 / 40 / 90            %0 / %40,337 / %100
+BG_HAND_DOWN, sabit kamera           0 / 40 / 90            %0 / %40,889 / %100
+BG_FADE_IN, sabit kamera             0 / 45 / 90            Baz / yarı opak / tam opak
+Fade 45'te köşeler ve merkez aynı RGB (122,251,124), 0'da baz (247,248,250), 90'da yeşil (0,255,0). El girişlerinin 40. karesinde yeşil sayımı el piksellerini de dışarıda bırakır. Bu ölçüm, örtüşen el pikselleri dahil görüntü dikdörtgeninin salt geometrik alanı olarak okunmamalıdır.
+Global bölgeler [0,0,500,500] ve [600,0,500,500], odaklar [1,3] ve [3.1,5], overviewAt=6. Bölge merkezleri (250,250)/(850,250), ölçek 1,45. B/C sonuçları aynı. Bu ölçüm tek bir kalıcı tuval içindeki odaklar içindir.
+Kaynak: engine/backgrounds.py::compile_backgrounds 7–28, engine/layout.py::compile_layout 20–40, engine/canvas.py::compile_canvas 10–41, engine/camera.py::compile_camera 8–43, studio/src/lib/camera.ts::cameraAt/camTransform, studio/src/components/Renderers.tsx::SceneLayer/BoardScene/boardCamera.
+Öneri: Mevcut dünya arka planı için tüm kamera hareketi boyunca viewport kapsamasını sahne ön kontrolüne ekleyin. Arka plan Stage ile bire bir boyuttaysa saf kamera dönüşümünde ölçek >=1 ve kamera merkezi görünür pencereyi 1920×1080 kutusunun içinde tutmalıdır. Sabit ekran katmanı ayrı bir ürün kararı gerektirir; mevcut fonu V11 elinden ayıran otomatik bir değişiklik yapmayın.
+Etki: V5–V7 odak, overview ve pan tercihleri. Ekrana sabitleme ileride kabul edilirse V1 carry gribi ve V8 geçiş koordinatları birlikte test edilmeli.
+
+A02 — Gerçek motor hatası
+Bulgu: Eş bitişli/başlangıçlı odaklar iki derleyici arasında tutarsız.
+Teknik kanıt: [1,3] ve [3,5] şema ve compile_layout'tan geçti; 3,000 s'de iki key üretildi. compile_camera ve Python preflight 'Invalid camera key: s' ile durdu. İkinci başlangıcı 3,1 s yapmak P01'de geçti.
+Kaynak: engine/layout.py::compile_layout (previous<=a ve iki key append), engine/camera.py::compile_camera (t<=previous ret), engine/scene_validator.py::validate.
+Öneri: Ortak odak sınırı semantiğini tanımlayın. Anlık kesme desteklenecekse tek saat için açık bir temsil kullanın. Henüz desteklenmeyecekse layout katmanında bölge adıyla erken ret verin.
+Etki: V5/V6/V7; eş sınır kullanan Global Canvas planları ve V9'la hizalı kamera geçişleri.
+
+A03 — Notebook entegrasyon hatası
+Bulgu: Üretim el kalibrasyonu ana timeline'a aktarılmıyor.
+Teknik kanıt: Hücre 2 satır 148'deki özgün AST ifadesi, gerçek apply_hand_plan ve karma kalem çıktısıyla çalıştırıldı. Ana timeline.hand aynı geçerli varlık yolunu taşımasına rağmen tip (0,0) ve scale .2 kaldı. Kök carryHand oluşmadı. Paylaşılan sahnedeki penTravel.scale .42→1 yazıldı. Python final [] verdi. TS, 'carry requires timeline.carryHand' ile reddetti. Aynı test nesnesinin köküne configs(public) çıktıları yerleştirildiğinde TS [] verdi. Hücre 2 satır 100, 107 ve 161 aynı geçici sözlük desenini kullanır. Test kolu satır 71 ana timeline'ı doğrudan geçirir.
+Kaynak: Video_Motor.ipynb hücre 2:98–111, 143–161; engine/hand.py::apply_hand_plan 14–26; studio/src/lib/validate.ts::validateTimeline 174–197.
+Öneri: Kalibrasyonu ana timeline'a bir kez yazın, dönüşümü sadece henüz kalibre edilmemiş üretilen penTravel'lere uygulayın. İkinci çağrının aynı sahnede scale 1→2,380952 ürettiği ayrıca test edildi. Asset yolu kadar tip, scale, anchorBottom ve carryHand doğrulayın.
+Etki: V1–V4 temas ve el boyutu; V8/V11 carry; V10 Python final ile TS arasındaki ret farkı ve V12 render aksaması.
+
+A04 — Eski test beklentisi
+Bulgu: Pytest paketindeki tek başarısızlık artık oluşturulmayan raster glifleri sayıyor.
+Teknik kanıt: Arşivdeki tests dizini, kilit dosyasından kurulmuş bağımlılıklarla 8 geçti, 1 başarısız. test_scene_compiler_uses_role_and_speed, len(images)==2 kontrolünde 0 aldı. Aynı eski script girişinin çıktısı gerçek çalıştırmada bir KaTeX formula ve dört native path oldu. İkinci satırın iki yolu #184c72. KaTeX süre .7 s. Hız 1→2 ile penTravel bitiş farkı 4,0 s. TS [] verdi. Bu test scripts/compile-pen-writing.py içindeki Be Vietnam yolunu çağırıyor; notebook'un engine/write.py Compact girişinden ayrı.
+Kaynak: tests/test_font_writing.py:36–50; scripts/compile-pen-writing.py::compile_writing; engine/font_pen.py::pen_writing 294–317.
+Öneri: Testi path varlığı, renk, rol ağırlığının geometriye etkisi, süre ve penTravel ile doğrulayacak şekilde güncelleyin. Compact notebook yolu için ayrı regresyon testi kullanın.
+Etki: Test sinyali V2/V3'ü yanlış başarısız gösteriyor. Bu özel sonuç native çizim uygulamasında bir hata kanıtı değildir.
+
+A05 — Gerçek motor hatası
+Bulgu: Tamamı TTF fallback olan formüle kalemsiz timeline ile uyumsuz penTravel ekleniyor.
+Teknik kanıt: Legacy FORMULA satırı 'Ж', sistem DejaVu ile bir adet SVG fade image oluşturdu. hand=true path sayısı 0, penTravel var. Varlık üretim klasörüyle Python final [], TS 'penTravel requires at least one pen stroke'.
+Kaynak: engine/marker_styles.py::_fallback; engine/font_pen.py::pen_writing; engine/formula_write.py::compile_formula; studio/src/lib/validate.ts:63–94.
+Öneri: Yalnız fade üreten görev setinde penTravel üretmeyin veya bu duruma özel açık kalemsiz zaman çizelgesi oluşturun. Karışık native ve fallback içerik için mevcut pen rotalarını ayrı regresyonla koruyun.
+Etki: V1/V3, V10 geç ret ve V12 render engeli.
+
+A06 — Gerçek motor hatası
+Bulgu: Karma geometri, legacy çizimin reddettiği sıfır uzunluğu kabul ediyor.
+Teknik kanıt: İki uç (1,1) iken legacy draw 'Zero length drawing'. Aynı penTasks line şema ve Python preflight PASS; compile_mixed 'M1.000 1.000 L1.000 1.000' ve yaklaşık .09 s süre üretti, TS [].
+Kaynak: engine/draw.py::compile_draw 47–51; engine/integration.py::ink_seconds/compile_mixed; engine/stroke_plan.py::polyline/schedule.
+Öneri: Ortak geometri doğrulamasını her iki çağrı yoluna bağlayın. Nokta çizimi isteniyorsa açık ve test edilmiş bir semantik belirleyin.
+Etki: V1 yolu görünür çizgi oluşturmadan süre tüketebilir; V4/V9 zaman bütçesi ve V10 kabulü değişir.
+
+A07 — Sahne tasarım hatası
+Bulgu: El arka plan girişi ve kalem seyahati aynı aralıkta başlatılmış.
+Teknik kanıt: BG_HAND_LEFT 0–3 s ve ilk mixed yazı 1 s. Şema/Python preflight PASS, derlenmiş Python []. TS 'carry and pen travel intervals overlap' verdi. El girişi 5–8 s'ye taşındığında ve kök kalibrasyon tamamlandığında TS [].
+Kaynak: engine/backgrounds.py::compile_backgrounds; engine/integration.py::compile_mixed; engine/scene_validator.py::validate; studio/src/lib/validate.ts:194–205.
+Öneri: Aralıkları ayrık planlayın. Python finalde TS ile aynı carry-vs-penTravel karşılaştırmasını ortak negatif test üzerinden ekleyin.
+Etki: V1/V4/V8/V11. Erken raporlanırsa V12 başlatılmadan engellenir.
+
+A08 — Gerçek motor hatası
+Bulgu: Eksik native carry nesnesi yapılandırılmış doğrulama raporu yerine KeyError ile doğrulayıcıyı kesiyor.
+Teknik kanıt: Görüntü öğesinde carry={start:1}. Plan şeması PASS. scene_validator.validate doğrudan KeyError:'end' fırlattı.
+Kaynak: engine/Motor_Schema.json elements[] ek alanları; engine/scene_validator.py::validate, carry['start']/['end'] erişimi.
+Öneri: Native carry nesnesinin tipini ve zorunlu zaman/nokta alanlarını önce doğrulayın. Yol belirten ERROR döndürün ve güvenle bir sonraki kayda geçin.
+Etki: V8/V11 yanlış elle yazılmış plan, V10 rapor alamama ve V12 hata ayıklamayı zorlaştırır.
+
+A09 — Dokümantasyon hatası
+Bulgu: Şema kabulünün, Python ve renderer kabulünün hangi katmanda ayrıştığı yeterince işaretlenmemiş.
+Teknik kanıt tablosu (gerçek sonuçlar):
+Girdi                                    Şema    Python preflight/final         Sonraki sonuç
+Formül ['unknown','x']                   PASS    pre PASS                       compile_formula ValueError
+Formül mark target/color yok             PASS    pre PASS                       compile_formula KeyError:'target'
+BG_HAND_LEFT duration=.1                 PASS    pre PASS                       compile_backgrounds min 1.5 s reddi
+İki pen görevi aynı kelimeye bağlı       PASS    pre PASS                       compile_mixed 4,000 s < 5,167 s reddi
+Native image w yok                       PASS    pre PASS                       TS eksik 'w'
+Named scatter rows=31                    PASS    pre PASS                       TS geçersiz grid
+Mixed görevler ve root rough=true        PASS    final PASS                     TS plain drawn path reddi
+Slide_in offset yok                      PASS    pre ERROR                      compile_effects KeyError:'offset'
+cameraMoves at=7 ve audioAnchor t=4      PASS    çözüldü                         at=4 oldu
+Legacy writing ile penTasks             ERROR   pre ERROR                      derleyici de reddetti
+Kaynak: engine/Motor_Schema.json; engine/scene_validator.py::validate; engine/formula_write.py::compile_formula; engine/effects.py::compile_effects; engine/audio_sync.py::resolve_audio; engine/integration.py::compile_mixed; studio/src/lib/validate.ts::validateTimeline.
+Öneri: Her alan için şema/derleyici/renderer otoritesini kaydedin. Tür bazlı zorunlu alanları ve sayısal aralıkları şemaya taşıma önceliği verin. Formül düğümü, mark ve arka plan hataları için bağlamsal ERROR üretin. Aynı kelimeye art arda pen görevinde açık offset veya gerekçeli sıra kullanın. penTravel aktifken rough=false şartını veya kontrollü path override'ını belgeleyin. AudioAnchor üstünlüğünü ve uyarı politikasını açıklaştırın.
+Etki: V1/V3/V7–V11 ve ön kontrolün erken hata yakalama kapasitesi. Eski kayıtları reddetmeye başlamadan önce giriş uyumluluğu ölçülmeli.
+
+A10 — Dokümantasyon hatası
+Bulgu: Motor_Ozellikleri.json 12 ana modülü içeriyor ancak eksiksiz alt özellik ve örnek kataloğu kabulünü karşılamıyor.
+Teknik kanıt: Kayıtlı 97 kaynak yolu ve SHA değerleri arşivde aynı uzantılarla bulunan 97 dosyayla bire bir eşleşti. 54 plan örneği kaydı, 29 native öğe ve 6 geçiş kaydı var. Özel hand, V10, V11/V12 grupları mevcut. Kalem karma örneklerinde yalnız write/formula/line var; şemanın arrow/circle/draw/ellipse/full/rectangle/triangle kind değerleri için özel penTasks örneği yok. Legacy çizim örnekleri bu API için eşdeğer değil. V9 örnekleri yalnız cameraMoves + kelime verisini birlikte sergiliyor. Element, effect ve penTasks için aynı bağlama özgü kayıt yok. Renderer ImageElement.scatter.tip satır 139'da kesiliyor; source satır 140'taki direction/returnDirection/rotation/fade tipe taşınmamış. Kaynak indeksi bu eksikliği telafi edecek gezinme bilgisi içeriyor; makinece işlenebilir alan sözleşmesi yine eksik.
+Kaynak: Motor_Denetimi/Motor_Ozellikleri.json moduller/ornekler/renderer_sozlesmesi; engine/Motor_Schema.json penTasks ve audioAnchor; engine/integration.py::compile_mixed; engine/audio_sync.py::resolve_audio; studio/src/types.ts::ImageElement.
+Öneri: TypeScript AST ile çok satırlı ve iç içe tipleri çıkartın. API başına alan yolu, varsayılan, birim, kısıt, çapraz gereksinim ve örnek kaydı eşleyin. Örnek kapsamını şema enum farkı ve çağrı yeri matrisiyle kontrol edin.
+Etki: V1–V12 kullanıcı sözleşmesinin doğrulanabilirliği. Özellikle V4 karma çizim ve V8/V9 araçla plan üretimi.
+
+GÜNCELLENECEK DOKÜMANTASYON
+
+1. Motor_Katalogu ve Motor_Kurallari başlık/arşiv kimliği. Doğrulanan c7099fa6… SHA-256'yı esas alın. Elde ölçülen source kalibrasyonu ve kullanıcı onaylı ön kol tasarımını not edin. Orijinal PNG alfa ölçümü için özgün dosya baytları gerekir.
+2. V1 ve notebook: ana timeline hand/carryHand aktarımı, .42 dönüşümünün yalnız bir kez uygulanması ve üretim/test kollarının ayrımı (A03).
+3. V2/V3: native merkez çizgisi ve legacy Be Vietnam test scripti ayrımı, TTF fade-only sınırı, formula mark zorunlulukları (A04/A05/A09).
+4. V4/V9: legacy ve mixed süre alanları, sıfır uzunluk kontrolü farkı, anchor çözüm önceliği, seri kalem görevlerinde minimum başlangıç (A06/A09/A10).
+5. V5/V6/V7/V11: komşu focus sınırları, dünya koordinatlı 1920×1080 arka plan kutusu, pan/zoom/overview ölçümleri, giriş sırasında beklenen kısmi görünürlük (A01/A02).
+6. V8/V10: şemanın permissive blokları, renderer-only retler, raporsuz carry KeyError ve stage bazlı negatif testler (A07–A09).
+7. V12: gerçek PNG render sonucu ile ikame edilmiş chunk/checkpoint deneyini ayrı kaydedin. Üretim FFmpeg, Drive ve Kaggle onayı için bağımsız kanıt alanı açın.
+8. Sahne_Tasarim_Kurallari.txt: ekran doluluğu için teknik piksel/kapsama kriteri, BG/pen zaman matrisi ve görsel kadraj onayı alanı ekleyin. A10'daki özellik/örnek farklarını kaynak envanterine geri bağlayın.
+
+YAYIN KAPSAMI
+
+Bu turda yalnız Motor_Test_Raporu.txt gönderilir. Kaynak, notebook, onaylı özellik/görseller, önceki üç rapor ve ZIP değiştirilmedi.
